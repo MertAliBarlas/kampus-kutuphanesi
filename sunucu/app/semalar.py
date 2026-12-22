@@ -79,6 +79,7 @@ class NushaPanelCikti(NushaCikti):
 
 
 class KitapDetayCikti(KitapCikti):
+    musait_sayisi: int
     nushalar: list[NushaCikti]
 
 

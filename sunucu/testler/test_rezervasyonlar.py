@@ -80,6 +80,8 @@ def test_iade_edilen_nusha_siradaki_uyeye_ayrilir(
     istemci.post(f"/oduncler/{odunc['id']}/iade", headers=gorevli)
     assert durumlar(istemci, ayse) == ["hazir"]
     assert durumlar(istemci, mehmet) == ["bekliyor"]
+    detay = istemci.get(f"/kitaplar/{kitap_id}").json()
+    assert (detay["raftaSayisi"], detay["musaitSayisi"]) == (1, 0)
 
     def ver(uye_id: int) -> int:
         govde = {"nushaId": odunc["nushaId"], "kullaniciId": uye_id}

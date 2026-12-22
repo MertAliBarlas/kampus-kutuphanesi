@@ -42,6 +42,12 @@ class Kitap(Base):
     def rafta_sayisi(self) -> int:
         return sum(n.durum == "rafta" for n in self.nushalar)
 
+    @property
+    def musait_sayisi(self) -> int:
+        """Raftakilerden, sırası gelen üyelere ayrılanlar düşülünce kalan."""
+        ayrilan = sum(r.durum == "hazir" for r in self.rezervasyonlar)
+        return max(0, self.rafta_sayisi - ayrilan)
+
 
 class Nusha(Base):
     """Bir kitabın barkodlu, tek bir fiziksel kopyası."""
