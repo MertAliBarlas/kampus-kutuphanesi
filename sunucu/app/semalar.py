@@ -1,5 +1,7 @@
 """Pydantic modelleri: API'ye giren ve API'den çıkan JSON'un biçimi."""
 
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pydantic.alias_generators import to_camel
 
@@ -35,3 +37,85 @@ class TokenCikti(BaseModel):
     # OAuth2 standardı bu iki adı snake_case bekler, o yüzden TabanModel değil.
     access_token: str
     token_type: str = "bearer"
+
+
+# --- Katalog ---
+
+
+class KitapGirdi(TabanModel):
+    baslik: str = Field(min_length=1, max_length=200)
+    yazar: str = Field(min_length=1, max_length=200)
+    isbn: str = Field(pattern=r"^([0-9]{10}|[0-9]{13})$")
+    yayin_yili: int = Field(ge=1000, le=2100)
+    kategori: str = Field(min_length=1, max_length=50)
+
+
+class KitapCikti(KitapGirdi):
+    id: int
+    rafta_sayisi: int
+
+
+class NushaGirdi(TabanModel):
+    barkod: str = Field(min_length=1, max_length=30)
+
+
+class NushaGuncelle(NushaGirdi):
+    # "oduncte" elle verilemez; yalnız ödünç verme işlemi bu duruma geçirir.
+    durum: Literal["rafta", "kayip"]
+
+
+class NushaCikti(TabanModel):
+    id: int
+    kitap_id: int
+    barkod: str
+    durum: str
+
+
+class NushaPanelCikti(NushaCikti):
+    """Kütüphaneci barkodla aradığında dönen, iade için gereken bilgiler."""
+
+    kitap_basligi: str
+    aktif_odunc_id: int | None
+
+
+class KitapDetayCikti(KitapCikti):
+    nushalar: list[NushaCikti]
+
+
+# --- Ödünç ---
+
+
+class OduncGirdi(TabanModel):
+    nusha_id: int
+    kullanici_id: int
+
+
+class OduncCikti(TabanModel):
+    id: int
+    nusha_id: int
+    kullanici_id: int
+    kullanici_adi: str
+    kitap_id: int
+    kitap_basligi: str
+    barkod: str
+    alis_tarihi: str
+    son_iade_tarihi: str
+    iade_tarihi: str | None
+    durum: str
+    uzatildi: bool
+
+
+# --- Rezervasyon ---
+
+
+class RezervasyonGirdi(TabanModel):
+    kitap_id: int
+
+
+class RezervasyonCikti(TabanModel):
+    id: int
+    kitap_id: int
+    kullanici_id: int
+    kitap_basligi: str
+    olusturma_zamani: str
+    durum: str

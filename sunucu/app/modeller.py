@@ -38,6 +38,10 @@ class Kitap(Base):
         back_populates="kitap", cascade="all, delete-orphan"
     )
 
+    @property
+    def rafta_sayisi(self) -> int:
+        return sum(n.durum == "rafta" for n in self.nushalar)
+
 
 class Nusha(Base):
     """Bir kitabın barkodlu, tek bir fiziksel kopyası."""
@@ -53,6 +57,14 @@ class Nusha(Base):
     oduncler: Mapped[list["Odunc"]] = relationship(
         back_populates="nusha", cascade="all, delete-orphan"
     )
+
+    @property
+    def kitap_basligi(self) -> str:
+        return self.kitap.baslik
+
+    @property
+    def aktif_odunc_id(self) -> int | None:
+        return next((o.id for o in self.oduncler if o.durum == "aktif"), None)
 
 
 class Odunc(Base):
@@ -71,6 +83,23 @@ class Odunc(Base):
 
     nusha: Mapped["Nusha"] = relationship(back_populates="oduncler")
     kullanici: Mapped["Kullanici"] = relationship()
+
+    # API cevabında kimlik numaralarının yanında okunur bilgiler de dönsün diye.
+    @property
+    def kullanici_adi(self) -> str:
+        return self.kullanici.kullanici_adi
+
+    @property
+    def barkod(self) -> str:
+        return self.nusha.barkod
+
+    @property
+    def kitap_id(self) -> int:
+        return self.nusha.kitap_id
+
+    @property
+    def kitap_basligi(self) -> str:
+        return self.nusha.kitap.baslik
 
 
 # Kısmi UNIQUE indeks: aynı nüsha için yalnız bir "aktif" kayıt olabilir.
@@ -97,3 +126,7 @@ class Rezervasyon(Base):
 
     kitap: Mapped["Kitap"] = relationship(back_populates="rezervasyonlar")
     kullanici: Mapped["Kullanici"] = relationship()
+
+    @property
+    def kitap_basligi(self) -> str:
+        return self.kitap.baslik
