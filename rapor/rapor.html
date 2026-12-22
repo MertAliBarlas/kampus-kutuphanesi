@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Kampüs Kütüphanesi: Proje Raporu</title>
+<style>
+  :root { --lacivert: #00335f; --soluk: #566473; --cizgi: #cfd7de; }
+  body { margin: 0; font: 10pt/1.45 'Segoe UI', sans-serif; color: #1d2733; }
+  h1 { margin: 0 0 2mm; font-size: 20pt; line-height: 1.2; color: var(--lacivert); }
+  h2 { margin: 7mm 0 2mm; font-size: 14pt; color: var(--lacivert); break-after: avoid; }
+  h3 { margin: 4mm 0 1mm; font-size: 11pt; break-after: avoid; }
+  p, ul { margin: 0 0 2.5mm; } ul { padding-left: 5mm; }
+  code { font: 9pt Consolas, monospace; }
+  pre { margin: 0 0 3mm; padding: 3mm; background: #f1f4f7; font: 8.5pt/1.4 Consolas, monospace; break-inside: avoid; }
+  table { width: 100%; margin: 0 0 3mm; border-collapse: collapse; font-size: 9pt; }
+  th, td { padding: 1.1mm 2mm; border-bottom: 1px solid var(--cizgi); text-align: left; vertical-align: top; }
+  thead th { border-bottom: 1.5px solid var(--lacivert); }
+  tr { break-inside: avoid; }
+  .orta { text-align: center; }
+  figure { margin: 2mm 0 4mm; break-inside: avoid; }
+  figure img { display: block; width: 100%; border: 1px solid var(--cizgi); }
+  figure svg { display: block; width: 100%; }
+  figcaption { margin-top: 1.5mm; font-size: 9pt; color: var(--soluk); }
+  .cift { display: grid; grid-template-columns: 1fr 1fr; gap: 0 5mm; }
+  .kunye { margin-bottom: 6mm; padding-bottom: 4mm; border-bottom: 2px solid var(--lacivert); color: var(--soluk); }
+  svg text { font: 12px 'Segoe UI', sans-serif; fill: #1d2733; }
+  svg .b { font-weight: 600; } svg .k { font-size: 11px; fill: #566473; }
+  svg rect { fill: #f1f4f7; stroke: #00335f; }
+  svg rect.baslik { fill: #00335f; } svg text.baslik { fill: #fff; font-weight: 600; }
+  svg line { stroke: #00335f; stroke-width: 1.4; }
+</style>
+</head>
+<body>
+<h1>Kampüs Kütüphanesi Ödünç ve Rezervasyon Sistemi</h1>
+<p class="kunye">Web Programlama (IST4017) dönem projesi raporu, 2026–2027 Güz<br>
+Karadeniz Teknik Üniversitesi, Bilgisayar Bilimleri<br>
+Hazırlayan: Mert Ali Barlas, 439253 (bireysel proje)</p>
+
+<h2>1. Giriş ve roller</h2>
+<p>Proje, bir kampüs kütüphanesinin kataloğunu ve ödünç işlemlerini yöneten bir web uygulamasıdır. Katalogdaki her kitabın bir ya da daha fazla fiziksel nüshası vardır; ödünç verilen şey kitap değil, barkodlu nüshadır. Zorunlu gereksinimlerin tamamı (Z1–Z8) ile E4 (metin araması) ve E5 (süre uzatma) ek puan maddeleri yapılmıştır.</p>
+<ul>
+  <li><b>Ziyaretçi:</b> giriş yapmadan kataloğu arar, kitap ayrıntılarını ve nüsha durumlarını görür.</li>
+  <li><b>Üye:</b> müsait nüshası olmayan kitabı rezerve eder ya da rezervasyonunu iptal eder, kendi ödünçlerini görür ve süresini bir kez uzatır.</li>
+  <li><b>Kütüphaneci:</b> kitap ve nüshaları yönetir, ödünç verir, iade alır, gecikmiş ödünçleri izler.</li>
+</ul>
+<p>Kayıt olan herkes üye olur. Kütüphaneci hesabı yalnız tohum verisiyle oluşturulur; kayıt isteğine <code>rol</code> alanı eklense bile yok sayılır.</p>
+
+<h2>2. Mimari ve klasör yapısı</h2>
+<figure>
+<svg viewBox="0 0 700 150" role="img" aria-label="Mimari şema">
+  <defs><marker id="ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#00335f"/></marker></defs>
+  <rect x="1" y="30" width="150" height="90" rx="4"/>
+  <text x="76" y="55" text-anchor="middle" class="b">React istemcisi</text>
+  <text x="76" y="76" text-anchor="middle" class="k">sayfalar, bileşenler</text>
+  <text x="76" y="94" text-anchor="middle" class="k">OturumContext, api.ts</text>
+  <rect x="275" y="30" width="110" height="90" rx="4"/>
+  <text x="330" y="55" text-anchor="middle" class="b">Rotalar</text>
+  <text x="330" y="76" text-anchor="middle" class="k">doğrulama (422)</text>
+  <text x="330" y="94" text-anchor="middle" class="k">yetki (401/403)</text>
+  <rect x="435" y="30" width="110" height="90" rx="4"/>
+  <text x="490" y="55" text-anchor="middle" class="b">Servis</text>
+  <text x="490" y="76" text-anchor="middle" class="k">iş kuralları (409)</text>
+  <text x="490" y="94" text-anchor="middle" class="k">transaction</text>
+  <rect x="595" y="30" width="104" height="90" rx="4"/>
+  <text x="647" y="55" text-anchor="middle" class="b">SQLite</text>
+  <text x="647" y="76" text-anchor="middle" class="k">UNIQUE, kısmi</text>
+  <text x="647" y="94" text-anchor="middle" class="k">indeks, FK</text>
+  <line x1="153" y1="75" x2="273" y2="75" marker-start="url(#ok)" marker-end="url(#ok)"/>
+  <text x="213" y="66" text-anchor="middle" class="k">HTTP, JSON</text>
+  <text x="213" y="93" text-anchor="middle" class="k">Bearer token</text>
+  <line x1="387" y1="75" x2="433" y2="75" marker-start="url(#ok)" marker-end="url(#ok)"/>
+  <line x1="547" y1="75" x2="593" y2="75" marker-start="url(#ok)" marker-end="url(#ok)"/>
+  <text x="410" y="20" text-anchor="middle" class="k">FastAPI sunucusu</text>
+  <text x="570" y="140" text-anchor="middle" class="k">SQLAlchemy</text>
+</svg>
+<figcaption>Şekil 1. Bir isteğin geçtiği katmanlar</figcaption>
+</figure>
+<p>Rotalar yalnız HTTP ile ilgilenir; katalog, ödünç ve rezervasyon kuralları ile sorguları <code>KutuphaneServisi</code> sınıfındadır. Kayıt ve giriş kısa olduğu için doğrudan <code>rotalar/auth.py</code> içinde durur.</p>
+<pre>sunucu/                          istemci/src/
+  app/main.py        uygulama      App.tsx       rota tanımları
+  app/ayarlar.py     .env okuma    api.ts        tüm HTTP istekleri
+  app/veritabani.py  oturum        tipler.ts     JSON tipleri
+  app/modeller.py    ORM           baglam/       OturumContext + useOturum
+  app/semalar.py     Pydantic      kancalar/     useYukle, useIslem
+  app/guvenlik.py    JWT, rol      bilesenler/   ortak bileşenler
+  app/servis.py      iş kuralları  sayfalar/     7 sayfa
+  app/rotalar/       uç noktalar   stil.css      düz CSS
+  app/tohum.py       örnek veri
+  testler/           pytest</pre>
+
+<h2>3. Varlık-ilişki şeması</h2>
+<figure>
+<svg viewBox="0 0 700 335" role="img" aria-label="Varlık-ilişki şeması: beş tablo ve beş bire çok ilişki">
+  <rect x="1" y="1" width="170" height="135"/><rect class="baslik" x="1" y="1" width="170" height="24"/><text class="baslik" x="10" y="18">kitaplar</text>
+  <text x="10" y="44">id (PK)</text><text x="10" y="61">baslik, yazar</text><text x="10" y="78">isbn (UNIQUE)</text><text x="10" y="95">yayin_yili</text><text x="10" y="112">kategori</text>
+  <rect x="255" y="1" width="170" height="135"/><rect class="baslik" x="255" y="1" width="170" height="24"/><text class="baslik" x="265" y="18">nushalar</text>
+  <text x="265" y="44">id (PK)</text><text x="265" y="61">kitap_id (FK)</text><text x="265" y="78">barkod (UNIQUE)</text><text x="265" y="95">durum</text><text x="265" y="112" class="k">rafta / oduncte / kayip</text>
+  <rect x="509" y="1" width="190" height="170"/><rect class="baslik" x="509" y="1" width="190" height="24"/><text class="baslik" x="519" y="18">oduncler</text>
+  <text x="519" y="44">id (PK)</text><text x="519" y="61">nusha_id (FK, kısmi UNIQUE)</text><text x="519" y="78">kullanici_id (FK)</text><text x="519" y="95">alis_tarihi, son_iade_tarihi</text><text x="519" y="112">iade_tarihi (boş olabilir)</text><text x="519" y="129">durum, uzatildi</text><text x="519" y="146" class="k">aktif / iade_edildi</text>
+  <rect x="1" y="199" width="250" height="125"/><rect class="baslik" x="1" y="199" width="250" height="24"/><text class="baslik" x="10" y="216">rezervasyonlar</text>
+  <text x="10" y="242">id (PK)</text><text x="10" y="259">kitap_id (FK), kullanici_id (FK)</text><text x="10" y="276">olusturma_zamani</text><text x="10" y="293">durum</text><text x="10" y="310" class="k">bekliyor / hazir / iptal / tamamlandi</text>
+  <rect x="509" y="234" width="190" height="90"/><rect class="baslik" x="509" y="234" width="190" height="24"/><text class="baslik" x="519" y="251">kullanicilar</text>
+  <text x="519" y="277">id (PK), rol</text><text x="519" y="294">kullanici_adi (UNIQUE)</text><text x="519" y="311">sifre_ozeti</text>
+  <line x1="171" y1="68" x2="255" y2="68"/><text x="177" y="62" class="b">1</text><text x="241" y="62" class="b">N</text>
+  <line x1="425" y1="68" x2="509" y2="68"/><text x="431" y="62" class="b">1</text><text x="495" y="62" class="b">N</text>
+  <line x1="86" y1="136" x2="86" y2="199"/><text x="92" y="151" class="b">1</text><text x="92" y="193" class="b">N</text>
+  <line x1="604" y1="171" x2="604" y2="234"/><text x="610" y="186" class="b">N</text><text x="610" y="228" class="b">1</text>
+  <line x1="251" y1="279" x2="509" y2="279"/><text x="257" y="273" class="b">N</text><text x="497" y="273" class="b">1</text>
+</svg>
+<figcaption>Şekil 2. Beş tablo ve aralarındaki 1–N ilişkiler</figcaption>
+</figure>
+<p>Kitap silinince nüshaları, onlara ait iade edilmiş ödünç kayıtları ve rezervasyonları da silinir (<code>cascade</code>). Aktif ödüncü olan kitap ya da nüsha silinemez (409). SQLite yabancı anahtarları varsayılan olarak denetlemediği için her bağlantıda <code>PRAGMA foreign_keys=ON</code> çalıştırılır.</p>
+
+<h2>4. Uç noktalar ve yetki matrisi</h2>
+<p>✓ izinli, – izinsiz. Girişsiz istek 401, yanlış rol ya da başkasının kaydı 403 döner. Biçimi geçersiz girdi 422'dir.</p>
+<table>
+<thead><tr><th>Metot</th><th>Yol</th><th class="orta">Ziyaretçi</th><th class="orta">Üye</th><th class="orta">Kütüphaneci</th><th>Başarı</th><th>Başlıca hatalar</th></tr></thead>
+<tbody>
+<tr><td>POST</td><td><code>/auth/kayit</code></td><td class="orta">✓</td><td class="orta">✓</td><td class="orta">✓</td><td>201</td><td>409 ad alınmış</td></tr>
+<tr><td>POST</td><td><code>/auth/token</code></td><td class="orta">✓</td><td class="orta">✓</td><td class="orta">✓</td><td>200</td><td>401 hatalı giriş</td></tr>
+<tr><td>GET</td><td><code>/auth/ben</code></td><td class="orta">–</td><td class="orta">✓</td><td class="orta">✓</td><td>200</td><td>401</td></tr>
+<tr><td>GET</td><td><code>/kitaplar</code>, <code>/kategoriler</code></td><td class="orta">✓</td><td class="orta">✓</td><td class="orta">✓</td><td>200</td><td>422 sayfa/boyut</td></tr>
+<tr><td>GET</td><td><code>/kitaplar/{kitap_id}</code></td><td class="orta">✓</td><td class="orta">✓</td><td class="orta">✓</td><td>200</td><td>404</td></tr>
+<tr><td>POST</td><td><code>/kitaplar</code></td><td class="orta">–</td><td class="orta">–</td><td class="orta">✓</td><td>201</td><td>409 aynı ISBN</td></tr>
+<tr><td>PUT</td><td><code>/kitaplar/{kitap_id}</code></td><td class="orta">–</td><td class="orta">–</td><td class="orta">✓</td><td>200</td><td>404, 409</td></tr>
+<tr><td>DELETE</td><td><code>/kitaplar/{kitap_id}</code></td><td class="orta">–</td><td class="orta">–</td><td class="orta">✓</td><td>204</td><td>404, 409 aktif ödünç</td></tr>
+<tr><td>POST</td><td><code>/kitaplar/{kitap_id}/nushalar</code></td><td class="orta">–</td><td class="orta">–</td><td class="orta">✓</td><td>201</td><td>404, 409 aynı barkod</td></tr>
+<tr><td>GET</td><td><code>/nushalar/barkod/{barkod}</code></td><td class="orta">–</td><td class="orta">–</td><td class="orta">✓</td><td>200</td><td>404</td></tr>
+<tr><td>PUT, DELETE</td><td><code>/nushalar/{nusha_id}</code></td><td class="orta">–</td><td class="orta">–</td><td class="orta">✓</td><td>200, 204</td><td>404, 409 ödünçte</td></tr>
+<tr><td>GET</td><td><code>/oduncler?gecikmis=true</code></td><td class="orta">–</td><td class="orta">–</td><td class="orta">✓</td><td>200</td><td></td></tr>
+<tr><td>POST</td><td><code>/oduncler</code></td><td class="orta">–</td><td class="orta">–</td><td class="orta">✓</td><td>201</td><td>404, 409 rafta değil / limit / ayrılmış</td></tr>
+<tr><td>POST</td><td><code>/oduncler/{odunc_id}/iade</code></td><td class="orta">–</td><td class="orta">–</td><td class="orta">✓</td><td>200</td><td>404, 409 iade edilmiş</td></tr>
+<tr><td>GET</td><td><code>/oduncler/benim</code></td><td class="orta">–</td><td class="orta">✓</td><td class="orta">–</td><td>200</td><td></td></tr>
+<tr><td>POST</td><td><code>/oduncler/{odunc_id}/uzat</code></td><td class="orta">–</td><td class="orta">sahibi</td><td class="orta">–</td><td>200</td><td>403, 404, 409</td></tr>
+<tr><td>POST</td><td><code>/rezervasyonlar</code></td><td class="orta">–</td><td class="orta">✓</td><td class="orta">–</td><td>201</td><td>404, 409 müsait nüsha var / sırada</td></tr>
+<tr><td>GET</td><td><code>/rezervasyonlar/benim</code></td><td class="orta">–</td><td class="orta">✓</td><td class="orta">–</td><td>200</td><td></td></tr>
+<tr><td>DELETE</td><td><code>/rezervasyonlar/{rez_id}</code></td><td class="orta">–</td><td class="orta">sahibi</td><td class="orta">–</td><td>204</td><td>403, 404, 409 kapanmış</td></tr>
+</tbody></table>
+
+<h2>5. Tasarım kararları</h2>
+<h3>5.1 "Tek aktif ödünç" kuralı iki yerde uygulanır</h3>
+<p>Servis, ödünç vermeden önce nüshanın rafta olduğuna bakar ve anlaşılır bir mesaj döner. Ancak iki istek aynı anda gelirse ikisi de bu denetimi geçebilir. Bu yüzden kural veritabanında kısmi UNIQUE indeksle de korunur:</p>
+<pre>CREATE UNIQUE INDEX ux_oduncler_aktif_nusha ON oduncler (nusha_id) WHERE durum = 'aktif'</pre>
+<p>Düz bir UNIQUE kısıtı kullanılamazdı; iade edilen kayıtlar saklandığı için aynı nüsha tabloda birçok kez geçer. Nüshanın durumu ve ödünç kaydı tek <code>commit</code> ile yazılır; indeks ihlalinde <code>IntegrityError</code> yakalanır, <code>rollback</code> yapılır ve 409 dönülür.</p>
+<h3>5.2 İade edilen nüsha sıradaki üyeye ayrılır</h3>
+<p>İade alınırken en eski <code>bekliyor</code> rezervasyonu aynı transaction içinde <code>hazir</code> olur. Müsait nüsha sayısı "raftakiler − hazır rezervasyonlar" olarak hesaplanır; bu sayı sıfırsa nüsha sırası gelen üyeden başkasına verilemez (409). Aksi hâlde kitabı bekleyen üyenin önüne rastgele biri geçebilir ve rezervasyonun anlamı kalmazdı.</p>
+<h3>5.3 Rol token'da değil, veritabanında tutulur</h3>
+<p>JWT'nin içinde yalnız kullanıcı numarası (<code>sub</code>) ve bitiş zamanı (<code>exp</code>) vardır. Rol her istekte veritabanından okunur; böylece bir kullanıcının rolü değişirse ya da hesabı silinirse eski token'ın süresinin dolması beklenmez. Bedeli istek başına bir ek sorgudur. "Benim" rotalarında ve rezervasyonda kullanıcı numarası istek gövdesinden değil, token'dan alınır.</p>
+<h3>5.4 Süzgeçler URL'de durur</h3>
+<p>Katalogdaki kategori, arama metni ve sayfa numarası <code>useSearchParams</code> ile adres çubuğunda tutulur. Sayfa yenilendiğinde, geri tuşuna basıldığında ya da bağlantı paylaşıldığında görünüm korunur.</p>
+<h3>5.5 Tarihler ISO 8601 metnidir</h3>
+<p>Bu biçimde alfabetik sıra zaman sırasıyla aynı olduğundan gecikmiş ödünçler doğrudan <code>son_iade_tarihi &lt; şimdi</code> karşılaştırmasıyla bulunur. Tarihler sunucunun yerel saatiyle, saat dilimi bilgisi olmadan saklanır.</p>
+
+<h2>6. Ekran görüntüleri</h2>
+<div class="cift">
+<figure><img src="gorseller/1-katalog.png" alt="Katalog sayfası"><figcaption>Şekil 3. Katalog: kategori süzgeci ve arama (kütüphaneci)</figcaption></figure>
+<figure><img src="gorseller/2-detay.png" alt="Kitap ayrıntısı"><figcaption>Şekil 4. Kitap ayrıntısı: rafta nüsha yokken rezervasyon (üye)</figcaption></figure>
+<figure><img src="gorseller/3-hesabim.png" alt="Hesabım sayfası"><figcaption>Şekil 5. Hesabım: gecikmiş ödünç işaretli; sırada bekleyen olduğundan uzatma reddedildi (409)</figcaption></figure>
+<figure><img src="gorseller/4-panel.png" alt="Kütüphaneci paneli"><figcaption>Şekil 6. Kütüphaneci paneli: ödünçteki nüsha yeniden verilemedi (409)</figcaption></figure>
+</div>
+
+<h2>7. Test özeti</h2>
+<p>Arka uçta 54 pytest testi vardır ve hepsi geçmektedir. Veritabanı kullanan her test, bellekte duran boş bir veritabanıyla başlar; gerçek veritabanına dokunmaz. Ön yüzde <code>npx tsc --noEmit</code> ve <code>npm run build</code> hatasızdır.</p>
+<table>
+<thead><tr><th>Dosya</th><th>Test</th><th>Neyi sınar?</th></tr></thead>
+<tbody>
+<tr><td><code>test_auth.py</code></td><td>14</td><td>Kayıt, giriş, şifrenin özetlenmesi, sahte ve süresi dolmuş token (401), rol denetimi (403)</td></tr>
+<tr><td><code>test_kitaplar.py</code></td><td>15</td><td>Katalog, kategori, sayfalama, arama, kitap ve nüsha yönetimi, yetkisiz ekleme (401/403)</td></tr>
+<tr><td><code>test_oduncler.py</code></td><td>14</td><td>14 gün, aynı nüsha (409), dördüncü ödünç (409), iade, gecikenler, süre uzatma, sahiplik (403)</td></tr>
+<tr><td><code>test_rezervasyonlar.py</code></td><td>8</td><td>Rezervasyon kuralları (409), başkasınınkini iptal (403), sıranın ilerlemesi</td></tr>
+<tr><td><code>test_modeller.py</code></td><td>3</td><td>Kısmi UNIQUE indeks ve yabancı anahtar, doğrudan veritabanı düzeyinde</td></tr>
+</tbody></table>
+<p><code>test_uygulama_denetimi_kacirsa_da_indeks_409_verir</code> testi, uygulama denetiminin atlandığı durumu taklit ederek isteği indeksin durdurduğunu ve cevabın 500 değil 409 olduğunu gösterir.</p>
+
+<h2>8. Bilinen eksikler</h2>
+<ul>
+  <li>Sırası gelen üyeye ayrılan nüshanın süresi dolmaz; üye gelmezse rezervasyonu kendisi iptal etmelidir.</li>
+  <li>Üç ödünç sınırı ve kitap başına tek açık rezervasyon yalnız uygulama kodunda denetlenir; tam eşzamanlı isteklere karşı veritabanı kısıtı yoktur.</li>
+  <li>SQLite'ın <code>LIKE</code> araması büyük/küçük harfi yalnız İngilizce harflerde eşler (<code>ş/Ş</code>, <code>i/İ</code> eşleşmez).</li>
+  <li>Token <code>localStorage</code>'dadır ve 60 dakika sonra yenilenmez. Sayfaya kötü niyetli betik sızarsa token okunabilir; bu risk, kullanıcı metinleri JSX içinde düz metin olarak basılarak azaltılmıştır.</li>
+</ul>
+
+<h2>9. Kaynaklar ve YZ kullanımı</h2>
+<p>Projede yapay zekâ aracı olarak Claude (Claude Code) yoğun biçimde kullanılmıştır. Kod, testler, README ve bu raporun metni, ders dokümanındaki gereksinimler ve yol haritası esas alınarak Claude'a yazdırılmıştır. Proje seçimi, kapsam onayı ve commit'ler öğrenciye aittir.</p>
+<table>
+<thead><tr><th>Araç</th><th>Ne için?</th><th>Etkilenen dosyalar</th><th>Nasıl doğrulandı?</th></tr></thead>
+<tbody>
+<tr><td>Claude</td><td>Modeller, iş kuralları, kimlik doğrulama ve uç noktalar</td><td><code>sunucu/app/</code></td><td>54 pytest testi, çalışan sunucuya HTTP istekleri</td></tr>
+<tr><td>Claude</td><td>Testler ve tohum verisi</td><td><code>sunucu/testler/</code>, <code>tohum.py</code></td><td>pytest, temiz kurulumda çalıştırma</td></tr>
+<tr><td>Claude</td><td>React sayfaları, bileşenler ve CSS</td><td><code>istemci/src/</code></td><td><code>tsc</code>, <code>npm run build</code>, Claude'un tarayıcıda üç rolle yürüttüğü denemeler</td></tr>
+<tr><td>Claude</td><td>README ve rapor metni, şemalar, ekran görüntüleri</td><td><code>README.md</code>, <code>rapor/</code></td><td>Kurulum adımları temiz bir kopyada denendi</td></tr>
+</tbody></table>
+<p>Zorunlu teknoloji yığını dışında yalnız iki yardımcı paket vardır: <code>python-multipart</code> FastAPI'nin form verisini okuması, <code>httpx</code> ise TestClient için gereklidir.</p>
+<ul>
+  <li>T. Berber, <i>Web Programlama (IST4017) Dönem Projeleri</i>, KTÜ, 2026–2027 Güz.</li>
+</ul>
+</body>
+</html>
