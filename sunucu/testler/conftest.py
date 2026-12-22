@@ -11,12 +11,13 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
-from app.guvenlik import sifre_ozetle
+from app.guvenlik import sifre_ozetle, token_uret
 from app.main import app
-from app.modeller import Kullanici
+from app.modeller import Kitap, Kullanici, Nusha
 from app.veritabani import Base, get_db
 
 SIFRE = "deneme1234"
+SIFRE_OZETI = sifre_ozetle(SIFRE)  # bcrypt bilerek yavaştır; bir kez hesaplanır
 
 
 @pytest.fixture
@@ -43,7 +44,7 @@ def istemci(db):
 def kullanici_ekle(db):
     def ekle(ad: str, rol: str = "uye") -> Kullanici:
         kullanici = Kullanici(
-            kullanici_adi=ad, sifre_ozeti=sifre_ozetle(SIFRE), rol=rol
+            kullanici_adi=ad, sifre_ozeti=SIFRE_OZETI, rol=rol
         )
         db.add(kullanici)
         db.commit()
@@ -64,3 +65,40 @@ def giris_yap(istemci):
         return {"Authorization": f"Bearer {cevap.json()['access_token']}"}
 
     return giris
+
+
+@pytest.fixture
+def oturum(kullanici_ekle):
+    """Kullanıcı ekler; kimliğini ve Authorization başlığını döndürür."""
+
+    def ac(ad: str, rol: str = "uye") -> tuple[int, dict[str, str]]:
+        kullanici = kullanici_ekle(ad, rol)
+        return kullanici.id, {"Authorization": f"Bearer {token_uret(kullanici.id)}"}
+
+    return ac
+
+
+@pytest.fixture
+def gorevli(oturum):
+    return oturum("gorevli", "kutuphaneci")[1]
+
+
+@pytest.fixture
+def kitap_ekle(db):
+    """Verilen sayıda nüshası olan bir kitap ekler."""
+    sayac = 0
+
+    def ekle(nusha_sayisi: int = 1, kategori: str = "Roman", **alanlar) -> Kitap:
+        nonlocal sayac
+        sayac += 1
+        degerler = {"baslik": f"Kitap {sayac}", "yazar": "Yazar"} | alanlar
+        kitap = Kitap(
+            isbn=f"{sayac:013d}", yayin_yili=2000, kategori=kategori, **degerler
+        )
+        for i in range(nusha_sayisi):
+            kitap.nushalar.append(Nusha(barkod=f"K{sayac}-{i}"))
+        db.add(kitap)
+        db.commit()
+        return kitap
+
+    return ekle
