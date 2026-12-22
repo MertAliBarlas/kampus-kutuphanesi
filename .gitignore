@@ -1,0 +1,25 @@
+# Gizli bilgiler (yalnız .env.example depoda bulunur)
+.env
+
+# Veritabanı
+*.db
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+
+# Node / Vite
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Editör ve işletim sistemi
+.vscode/
+.idea/
+.claude/
+.DS_Store
+Thumbs.db
+
+# Ders dokümanı (projenin parçası değil)
+wp-donem-projeleri.pdf
