@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
 from app.guvenlik import sifre_ozetle, token_uret
+from app.hiz_siniri import giris_siniri
 from app.main import app
 from app.modeller import Kitap, Kullanici, Nusha
 from app.veritabani import Base, get_db
@@ -36,6 +37,7 @@ def db():
 @pytest.fixture
 def istemci(db):
     app.dependency_overrides[get_db] = lambda: db
+    giris_siniri.denemeler.clear()  # sayaç testler arasında taşınmasın
     yield TestClient(app)
     app.dependency_overrides.clear()
 
