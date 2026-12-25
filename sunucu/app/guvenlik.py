@@ -37,23 +37,26 @@ def token_uret(kullanici_id: int) -> str:
     )
 
 
-def mevcut_kullanici(
-    token: str = Depends(oauth2_semasi), db: Session = Depends(get_db)
-) -> Kullanici:
-    """Token'ı doğrular ve sahibini veritabanından getirir."""
-    hata = HTTPException(
-        status_code=401,
-        detail="Oturum geçersiz ya da süresi dolmuş",
-        headers={"WWW-Authenticate": "Bearer"},
-    )
+def token_sahibi(token: str, db: Session) -> Kullanici | None:
+    """Token'ı doğrular ve sahibini getirir; geçersizse None döner."""
     try:
         icerik = jwt.decode(token, ayarlar.secret_key, algorithms=[ALGORITMA])
         kullanici_id = int(icerik["sub"])
     except (jwt.InvalidTokenError, KeyError, ValueError):
-        raise hata from None
-    kullanici = db.get(Kullanici, kullanici_id)
+        return None
+    return db.get(Kullanici, kullanici_id)
+
+
+def mevcut_kullanici(
+    token: str = Depends(oauth2_semasi), db: Session = Depends(get_db)
+) -> Kullanici:
+    kullanici = token_sahibi(token, db)
     if kullanici is None:
-        raise hata
+        raise HTTPException(
+            status_code=401,
+            detail="Oturum geçersiz ya da süresi dolmuş",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     return kullanici
 
 

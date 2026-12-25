@@ -1,8 +1,9 @@
 """Katalog uç noktaları: okuma herkese, yönetim kütüphaneciye açıktır."""
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, Query
 from sqlalchemy.orm import Session
 
+from app.bildirimler import siradakilere_bildir
 from app.guvenlik import kutuphaneci_gerekli
 from app.semalar import (
     KitapCikti,
@@ -66,8 +67,16 @@ def kitap_sil(kitap_id: int, db: Session = Depends(get_db)) -> None:
     response_model=NushaCikti,
     dependencies=yonetim,
 )
-def nusha_ekle(kitap_id: int, veri: NushaGirdi, db: Session = Depends(get_db)):
-    return KutuphaneServisi(db).nusha_ekle(kitap_id, veri)
+def nusha_ekle(
+    kitap_id: int,
+    veri: NushaGirdi,
+    arka_plan: BackgroundTasks,
+    db: Session = Depends(get_db),
+):
+    servis = KutuphaneServisi(db)
+    nusha = servis.nusha_ekle(kitap_id, veri)
+    siradakilere_bildir(servis, arka_plan)
+    return nusha
 
 
 @router.get(
@@ -83,9 +92,15 @@ def nusha_barkodla_bul(barkod: str, db: Session = Depends(get_db)):
     "/nushalar/{nusha_id}", response_model=NushaCikti, dependencies=yonetim
 )
 def nusha_guncelle(
-    nusha_id: int, veri: NushaGuncelle, db: Session = Depends(get_db)
+    nusha_id: int,
+    veri: NushaGuncelle,
+    arka_plan: BackgroundTasks,
+    db: Session = Depends(get_db),
 ):
-    return KutuphaneServisi(db).nusha_guncelle(nusha_id, veri)
+    servis = KutuphaneServisi(db)
+    nusha = servis.nusha_guncelle(nusha_id, veri)
+    siradakilere_bildir(servis, arka_plan)
+    return nusha
 
 
 @router.delete("/nushalar/{nusha_id}", status_code=204, dependencies=yonetim)

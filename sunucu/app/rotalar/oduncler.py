@@ -1,8 +1,9 @@
 """Ödünç uç noktaları: verme, iade, süre uzatma ve listeler."""
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, Query
 from sqlalchemy.orm import Session
 
+from app.bildirimler import siradakilere_bildir
 from app.guvenlik import kutuphaneci_gerekli, uye_gerekli
 from app.modeller import Kullanici
 from app.semalar import OduncCikti, OduncGirdi
@@ -37,8 +38,13 @@ def odunc_ver(veri: OduncGirdi, db: Session = Depends(get_db)):
 
 
 @router.post("/{odunc_id}/iade", response_model=OduncCikti, dependencies=yonetim)
-def iade_al(odunc_id: int, db: Session = Depends(get_db)):
-    return KutuphaneServisi(db).iade_al(odunc_id)
+def iade_al(
+    odunc_id: int, arka_plan: BackgroundTasks, db: Session = Depends(get_db)
+):
+    servis = KutuphaneServisi(db)
+    odunc = servis.iade_al(odunc_id)
+    siradakilere_bildir(servis, arka_plan)
+    return odunc
 
 
 @router.post("/{odunc_id}/uzat", response_model=OduncCikti)

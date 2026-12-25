@@ -113,6 +113,14 @@ class RezervasyonGirdi(TabanModel):
     kitap_id: int
 
 
+class BildirimCikti(TabanModel):
+    """WebSocket üzerinden üyeye giden mesaj."""
+
+    tur: Literal["rezervasyon_hazir"]
+    kitap_id: int
+    kitap_basligi: str
+
+
 class RezervasyonCikti(TabanModel):
     id: int
     kitap_id: int

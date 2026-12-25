@@ -1,12 +1,13 @@
 """Kayıt, giriş ve oturum sahibini öğrenme uç noktaları."""
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.guvenlik import mevcut_kullanici, sifre_dogru_mu, sifre_ozetle, token_uret
+from app.hiz_siniri import giris_siniri, istemci_adresi
 from app.modeller import Kullanici
 from app.semalar import KullaniciCikti, KullaniciGirdi, TokenCikti
 from app.veritabani import get_db
@@ -32,8 +33,12 @@ def kayit(veri: KullaniciGirdi, db: Session = Depends(get_db)):
 
 @router.post("/token", response_model=TokenCikti)
 def giris(
-    form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)
+    istek: Request,
+    form: OAuth2PasswordRequestForm = Depends(),
+    db: Session = Depends(get_db),
 ):
+    adres = istemci_adresi(istek)
+    deneme = giris_siniri.dene(adres)  # sınır dolduysa şifreye bakılmadan 429
     stmt = select(Kullanici).where(Kullanici.kullanici_adi == form.username)
     kullanici = db.execute(stmt).scalar_one_or_none()
     # Hangisinin yanlış olduğu söylenmez; yoksa kayıtlı adlar tahmin edilebilir.
@@ -43,6 +48,7 @@ def giris(
             detail="Kullanıcı adı ya da şifre hatalı",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    giris_siniri.geri_al(adres, deneme)
     return TokenCikti(access_token=token_uret(kullanici.id))
 
 

@@ -27,6 +27,8 @@ def simdi_metin() -> str:
 class KutuphaneServisi:
     def __init__(self, db: Session) -> None:
         self.db = db
+        # Bu işlemde sırası gelenler: (kullanici_id, kitap_id, kitap_basligi)
+        self.hazir_olanlar: list[tuple[int, int, str]] = []
 
     def _kaydet(self, cakisma_mesaji: str) -> None:
         """Commit eder; veritabanı kısıtı çiğnenirse geri alıp 409 döner."""
@@ -263,6 +265,9 @@ class KutuphaneServisi:
         )
         for rezervasyon in self.db.execute(stmt).scalars():
             rezervasyon.durum = "hazir"
+            self.hazir_olanlar.append(
+                (rezervasyon.kullanici_id, kitap_id, rezervasyon.kitap_basligi)
+            )
 
     def _acik_rezervasyon(
         self, kitap_id: int, kullanici_id: int

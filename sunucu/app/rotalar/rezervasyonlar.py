@@ -1,8 +1,9 @@
 """Rezervasyon uç noktaları. Kullanıcı gövdeden değil, token'dan belirlenir."""
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, BackgroundTasks, Depends
 from sqlalchemy.orm import Session
 
+from app.bildirimler import siradakilere_bildir
 from app.guvenlik import uye_gerekli
 from app.modeller import Kullanici
 from app.semalar import RezervasyonCikti, RezervasyonGirdi
@@ -31,7 +32,10 @@ def rezervasyon_ekle(
 @router.delete("/{rez_id}", status_code=204)
 def rezervasyon_iptal(
     rez_id: int,
+    arka_plan: BackgroundTasks,
     uye: Kullanici = Depends(uye_gerekli),
     db: Session = Depends(get_db),
 ) -> None:
-    KutuphaneServisi(db).rezervasyon_iptal(rez_id, uye.id)
+    servis = KutuphaneServisi(db)
+    servis.rezervasyon_iptal(rez_id, uye.id)
+    siradakilere_bildir(servis, arka_plan)
