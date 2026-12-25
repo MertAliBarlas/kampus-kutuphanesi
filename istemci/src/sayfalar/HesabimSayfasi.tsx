@@ -1,4 +1,5 @@
-import { Link } from 'react-router';
+import { useEffect } from 'react';
+import { Link, useOutletContext } from 'react-router';
 import { istekGonder } from '../api';
 import { useOturum } from '../baglam/OturumContext';
 import { gecikmisMi, REZERVASYON_ETIKETLERI, tarihBicimle } from '../bicim';
@@ -20,6 +21,12 @@ export function HesabimSayfasi() {
   );
   const uzatma = useIslem();
   const iptal = useIslem();
+
+  // Canlı bildirim gelince rezervasyon listesi sayfa yenilenmeden güncellenir.
+  const bildirimSayisi = useOutletContext<number>();
+  useEffect(() => {
+    if (bildirimSayisi > 0) rezervasyonlar.yenile();
+  }, [bildirimSayisi]);
 
   function uzat(odunc: Odunc) {
     void uzatma.calistir(async () => {

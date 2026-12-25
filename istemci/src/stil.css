@@ -285,6 +285,17 @@ tr.gecikmis {
   color: #fff;
 }
 
+.bildirim {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 1rem;
+  padding: 0.6rem 1rem;
+  background: #e0f2e7;
+  color: var(--yesil);
+}
+
 .mesaj {
   margin: 0.5rem 0;
   padding: 0.6rem 0.8rem;

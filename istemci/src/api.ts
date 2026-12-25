@@ -5,6 +5,13 @@ const API_ADRESI = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000';
 /** Token'lı bir istek 401 aldığında yayılır; OturumProvider dinleyip çıkış yapar. */
 export const OTURUM_BITTI = 'oturum-bitti';
 
+/** http(s) adresini ws(s) yapar; "/api" gibi göreli bir adres de olabilir. */
+export function wsAdresi(yol: string): string {
+  const url = new URL(API_ADRESI + yol, window.location.href);
+  url.protocol = url.protocol.replace('http', 'ws');
+  return url.href;
+}
+
 export class ApiHatasi extends Error {
   durum: number;
 

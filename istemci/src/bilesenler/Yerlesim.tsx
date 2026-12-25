@@ -1,8 +1,12 @@
 import { Link, NavLink, Outlet } from 'react-router';
 import { useOturum } from '../baglam/OturumContext';
+import { useRezervasyonBildirimi } from '../kancalar/useRezervasyonBildirimi';
 
 export function Yerlesim() {
-  const { kullanici, cikisYap } = useOturum();
+  const { kullanici, token, cikisYap } = useOturum();
+  const { bildirimler, temizle } = useRezervasyonBildirimi(
+    kullanici?.rol === 'uye' ? token : null,
+  );
 
   return (
     <>
@@ -33,8 +37,24 @@ export function Yerlesim() {
           )}
         </nav>
       </header>
+      {/* role="status": ekran okuyucu yeni bildirimi kendiliğinden okur. */}
+      <div role="status">
+        {bildirimler.length > 0 && (
+          <div className="bildirim">
+            <span>
+              Rezervasyonunuz hazır:{' '}
+              {bildirimler.map((b) => b.kitapBasligi).join(', ')}
+            </span>
+            <Link to="/hesabim">Hesabıma git</Link>
+            <button type="button" className="ikincil" onClick={temizle}>
+              Kapat
+            </button>
+          </div>
+        )}
+      </div>
       <main>
-        <Outlet />
+        {/* Sayfalar, bildirim gelince listesini yenileyebilsin diye sayıyı alır. */}
+        <Outlet context={bildirimler.length} />
       </main>
     </>
   );
