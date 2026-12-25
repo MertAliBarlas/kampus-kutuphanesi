@@ -13,6 +13,7 @@ yaptığı bir web uygulaması.
 - **Arka uç (`sunucu/`):** Python 3.12, FastAPI, Pydantic 2, SQLAlchemy 2, SQLite
 - **Kimlik doğrulama:** OAuth2 password akışı, JWT (PyJWT), bcrypt
 - **Test:** pytest, FastAPI TestClient
+- **Dağıtım (isteğe bağlı):** Docker Compose, nginx
 
 ## Kurulum
 
@@ -72,6 +73,19 @@ npm run dev
 Örnek veriye baştan dönmek için sunucuyu durdurun, `sunucu/kutuphane.db` dosyasını
 silin ve tohum komutunu yeniden çalıştırın.
 
+## Docker ile çalıştırma
+
+Python ve Node kurmadan, yalnız Docker ile çalıştırmak için `sunucu/.env` dosyasını
+yukarıdaki gibi oluşturun, sonra proje kökünde:
+
+```powershell
+docker compose up --build
+```
+
+Uygulama <http://localhost:8080> adresinde açılır, örnek veri kendiliğinden yüklenir.
+`Ctrl+C` ile durdurulur. Veriler `veri` adlı hacimde kalır; onları da silmek için
+`docker compose down -v` kullanın.
+
 ## Deneme hesapları
 
 | Kullanıcı adı | Şifre | Rol | Üye no |
@@ -102,7 +116,7 @@ npm run build
 | Metot | Yol | Erişim | Açıklama |
 |---|---|---|---|
 | POST | `/auth/kayit` | Herkes | Üye kaydı |
-| POST | `/auth/token` | Herkes | Giriş, JWT döner |
+| POST | `/auth/token` | Herkes | Giriş, JWT döner; dakikada 5 hatalı denemeden sonra 429 |
 | GET | `/auth/ben` | Giriş yapmış | Oturum sahibi |
 | GET | `/kitaplar` | Herkes | Sorgu: `kategori`, `q`, `sayfa`, `boyut` |
 | GET | `/kitaplar/{kitap_id}` | Herkes | Kitap, nüshaları, rafta ve müsait sayısı |
@@ -120,9 +134,19 @@ npm run build
 | POST | `/rezervasyonlar` | Üye | Sıraya gir |
 | GET | `/rezervasyonlar/benim` | Üye | Kendi rezervasyonları |
 | DELETE | `/rezervasyonlar/{rez_id}` | Üye (sahibi) | İptal et |
+| WebSocket | `/ws/bildirimler` | Giriş yapmış | İlk mesaj token; sırası gelene canlı bildirim |
 
 ## Ek puan maddeleri ve nasıl denenecekleri
 
+- **E1, canlı bildirim:** Bir pencerede `mehmet` ile girin. Gizli pencerede `kutuphaneci`
+  ile girip panelden `B003` barkodunu iade alın. Mehmet'in ekranında sayfa yenilenmeden
+  "Rezervasyonunuz hazır" şeridi çıkar. Testler: `testler/test_bildirimler.py`.
+- **E2, Docker ile dağıtım:** Yukarıdaki "Docker ile çalıştırma" bölümü. Kalıcılığı görmek
+  için bir kayıt ekleyip `docker compose down`, sonra yeniden `docker compose up` yapın.
+- **E3, güvenlik sertleştirme:** Giriş sayfasında 5 kez yanlış şifre girin; altıncı deneme
+  429 ile reddedilir. Güvenlik başlıkları: `curl.exe -i http://localhost:8000/kitaplar`.
+  Aramada 100 karakterden uzun `q` 422 döner. Testler: `testler/test_guvenlik.py`,
+  `testler/test_kitaplar.py`. Tehdit modeli rapordadır.
 - **E4, metin araması:** Katalogda arama kutusuna `sabahattin` yazın ya da
   <http://localhost:8000/kitaplar?q=kod&sayfa=1&boyut=5> adresini açın. Arama başlık ve
   yazarda yapılır, sayfalama ve kategoriyle birlikte çalışır.
@@ -135,7 +159,11 @@ npm run build
 
 - Sırası gelen üyeye ayrılan nüshanın süresi dolmaz; üye almaya gelmezse rezervasyonu
   kendisi iptal etmelidir.
-- Rezervasyonun hazır olduğu canlı bildirilmez, Hesabım sayfasında görülür.
+- Canlı bildirim yalnız o an açık sekmeye gider; sekme kapalıysa durum Hesabım sayfasında
+  görülür.
+- Hız sınırı sayaçları ve WebSocket bağlantıları sunucunun belleğindedir; tek sunucu süreci
+  varsayılır, sunucu yeniden başlayınca sayaçlar sıfırlanır.
+- Docker kurulumunda trafik HTTP'dir; gerçek yayında HTTPS gerekir.
 - SQLite'ın `LIKE` araması büyük/küçük harf farkını yalnız İngilizce harflerde yok sayar;
   `ş/Ş`, `i/İ` gibi harflerde aynen yazmak gerekir.
 - Token 60 dakika geçerlidir ve yenilenmez; süre dolunca yeniden giriş yapılır.

@@ -1,0 +1,27 @@
+# Çalıştırma: docker compose up --build  ->  http://localhost:8080
+name: kampus-kutuphanesi
+
+services:
+  sunucu:
+    build: ./sunucu
+    env_file: ./sunucu/.env # SECRET_KEY
+    environment:
+      VERITABANI_URL: sqlite:////veri/kutuphane.db
+      TZ: Europe/Istanbul # tarihler yerel saatle saklanır; kapsayıcı varsayılanı UTC
+    volumes:
+      - veri:/veri
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/kategoriler')"]
+      interval: 5s
+      retries: 10
+
+  istemci:
+    build: ./istemci
+    ports:
+      - "127.0.0.1:8080:80" # yalnız bu bilgisayardan erişilir
+    depends_on:
+      sunucu:
+        condition: service_healthy
+
+volumes:
+  veri: # SQLite dosyası burada; kapsayıcılar silinse de kalır
