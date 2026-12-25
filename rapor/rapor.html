@@ -7,7 +7,7 @@
   :root { --lacivert: #00335f; --soluk: #566473; --cizgi: #cfd7de; }
   body { margin: 0; font: 10pt/1.45 'Segoe UI', sans-serif; color: #1d2733; }
   h1 { margin: 0 0 2mm; font-size: 20pt; line-height: 1.2; color: var(--lacivert); }
-  h2 { margin: 7mm 0 2mm; font-size: 14pt; color: var(--lacivert); break-after: avoid; }
+  h2 { margin: 5.5mm 0 2mm; font-size: 14pt; color: var(--lacivert); break-after: avoid; }
   h3 { margin: 4mm 0 1mm; font-size: 11pt; break-after: avoid; }
   p, ul { margin: 0 0 2.5mm; } ul { padding-left: 5mm; }
   code { font: 9pt Consolas, monospace; }
@@ -167,7 +167,7 @@ Hazırlayan: Mert Ali Barlas, 439253 (bireysel proje)</p>
 <figure><img src="gorseller/2-detay.png" alt="Kitap ayrıntısı"><figcaption>Şekil 4. Kitap ayrıntısı: rafta nüsha yokken rezervasyon (üye)</figcaption></figure>
 <figure><img src="gorseller/3-hesabim.png" alt="Hesabım sayfası"><figcaption>Şekil 5. Hesabım: gecikmiş ödünç işaretli; sırada bekleyen olduğundan uzatma reddedildi (409)</figcaption></figure>
 <figure><img src="gorseller/4-panel.png" alt="Kütüphaneci paneli"><figcaption>Şekil 6. Kütüphaneci paneli: ödünçteki nüsha yeniden verilemedi (409)</figcaption></figure>
-<figure><img src="gorseller/5-bildirim.png" alt="Canlı bildirim"><figcaption>Şekil 7. Kitap iade edilince sıradaki üyenin açık sayfasına düşen canlı bildirim</figcaption></figure>
+<figure><img style="width:72%" src="gorseller/5-bildirim.png" alt="Canlı bildirim"><figcaption>Şekil 7. Kitap iade edilince sıradaki üyenin açık sayfasına düşen canlı bildirim</figcaption></figure>
 </div>
 
 <h2>7. Test özeti</h2>
@@ -219,8 +219,9 @@ Hazırlayan: Mert Ali Barlas, 439253 (bireysel proje)</p>
 <tr><td>Claude</td><td>React sayfaları, bileşenler ve CSS</td><td><code>istemci/src/</code></td><td><code>tsc</code>, <code>npm run build</code>, Claude'un tarayıcıda üç rolle yürüttüğü denemeler</td></tr>
 <tr><td>Claude</td><td>Docker ve nginx yapılandırması</td><td><code>compose.yaml</code>, <code>Dockerfile</code>'lar, <code>nginx.conf</code></td><td>Docker Desktop'ta derleme, tarayıcı denemesi, kapatıp açınca verinin kalması</td></tr>
 <tr><td>Claude</td><td>README ve rapor metni, şemalar, ekran görüntüleri</td><td><code>README.md</code>, <code>rapor/</code></td><td>Yerel kurulum adımları temiz bir kopyada denendi</td></tr>
+<tr><td>Claude</td><td>Demo videosunun görüntüsü ve metni (ses öğrenciye aittir)</td><td>Demo videosu</td><td>Çalışan uygulamadan betikle kaydedildi, pytest çıktısı gerçektir</td></tr>
 </tbody></table>
-<p>Zorunlu yığın dışındaki yardımcılar: <code>python-multipart</code> (FastAPI'nin form verisini okuması), <code>httpx</code> (TestClient), <code>uvicorn[standard]</code> (sunucu ve WebSocket desteği), nginx (Docker'da ters vekil).</p>
+<p style="margin-bottom:1mm">Zorunlu yığın dışındaki yardımcılar: <code>python-multipart</code> (FastAPI'nin form verisini okuması), <code>httpx</code> (TestClient), <code>uvicorn[standard]</code> (sunucu ve WebSocket desteği), nginx (Docker'da ters vekil).</p>
 <ul>
   <li>T. Berber, <i>Web Programlama (IST4017) Dönem Projeleri</i>, KTÜ, 2026–2027 Güz.</li>
 </ul>
