@@ -37,10 +37,10 @@ Karadeniz Teknik Üniversitesi, Bilgisayar Bilimleri<br>
 Hazırlayan: Mert Ali Barlas, 439253 (bireysel proje)</p>
 
 <h2>1. Giriş ve roller</h2>
-<p>Proje, bir kampüs kütüphanesinin kataloğunu ve ödünç işlemlerini yöneten bir web uygulamasıdır. Katalogdaki her kitabın bir ya da daha fazla fiziksel nüshası vardır; ödünç verilen şey kitap değil, barkodlu nüshadır. Zorunlu gereksinimlerin tamamı (Z1–Z8) ile E4 (metin araması) ve E5 (süre uzatma) ek puan maddeleri yapılmıştır.</p>
+<p>Proje, bir kampüs kütüphanesinin kataloğunu ve ödünç işlemlerini yöneten bir web uygulamasıdır. Katalogdaki her kitabın bir ya da daha fazla fiziksel nüshası vardır; ödünç verilen şey kitap değil, barkodlu nüshadır. Zorunlu gereksinimlerin tamamı (Z1–Z8) ile beş ek puan maddesi yapılmıştır: canlı rezervasyon bildirimi (E1), Docker ile dağıtım (E2), güvenlik sertleştirme (E3), metin araması (E4) ve süre uzatma (E5).</p>
 <ul>
   <li><b>Ziyaretçi:</b> giriş yapmadan kataloğu arar, kitap ayrıntılarını ve nüsha durumlarını görür.</li>
-  <li><b>Üye:</b> müsait nüshası olmayan kitabı rezerve eder ya da rezervasyonunu iptal eder, kendi ödünçlerini görür ve süresini bir kez uzatır.</li>
+  <li><b>Üye:</b> müsait nüshası olmayan kitabı rezerve eder ya da rezervasyonunu iptal eder, kendi ödünçlerini görür ve süresini bir kez uzatır; sırası gelince canlı bildirim alır.</li>
   <li><b>Kütüphaneci:</b> kitap ve nüshaları yönetir, ödünç verir, iade alır, gecikmiş ödünçleri izler.</li>
 </ul>
 <p>Kayıt olan herkes üye olur. Kütüphaneci hesabı yalnız tohum verisiyle oluşturulur; kayıt isteğine <code>rol</code> alanı eklense bile yok sayılır.</p>
@@ -68,6 +68,7 @@ Hazırlayan: Mert Ali Barlas, 439253 (bireysel proje)</p>
   <line x1="153" y1="75" x2="273" y2="75" marker-start="url(#ok)" marker-end="url(#ok)"/>
   <text x="213" y="66" text-anchor="middle" class="k">HTTP, JSON</text>
   <text x="213" y="93" text-anchor="middle" class="k">Bearer token</text>
+  <text x="213" y="110" text-anchor="middle" class="k">WebSocket (bildirim)</text>
   <line x1="387" y1="75" x2="433" y2="75" marker-start="url(#ok)" marker-end="url(#ok)"/>
   <line x1="547" y1="75" x2="593" y2="75" marker-start="url(#ok)" marker-end="url(#ok)"/>
   <text x="410" y="20" text-anchor="middle" class="k">FastAPI sunucusu</text>
@@ -85,8 +86,11 @@ Hazırlayan: Mert Ali Barlas, 439253 (bireysel proje)</p>
   app/guvenlik.py    JWT, rol      bilesenler/   ortak bileşenler
   app/servis.py      iş kuralları  sayfalar/     7 sayfa
   app/rotalar/       uç noktalar   stil.css      düz CSS
-  app/tohum.py       örnek veri
-  testler/           pytest</pre>
+  app/hiz_siniri.py  giriş sınırı
+  app/bildirimler.py WebSocket     kök klasör
+  app/tohum.py       örnek veri    compose.yaml        Docker Compose
+  testler/           pytest        */Dockerfile        imaj tanımları
+                                   istemci/nginx.conf  ters vekil</pre>
 
 <h2>3. Varlık-ilişki şeması</h2>
 <figure>
@@ -117,7 +121,7 @@ Hazırlayan: Mert Ali Barlas, 439253 (bireysel proje)</p>
 <thead><tr><th>Metot</th><th>Yol</th><th class="orta">Ziyaretçi</th><th class="orta">Üye</th><th class="orta">Kütüphaneci</th><th>Başarı</th><th>Başlıca hatalar</th></tr></thead>
 <tbody>
 <tr><td>POST</td><td><code>/auth/kayit</code></td><td class="orta">✓</td><td class="orta">✓</td><td class="orta">✓</td><td>201</td><td>409 ad alınmış</td></tr>
-<tr><td>POST</td><td><code>/auth/token</code></td><td class="orta">✓</td><td class="orta">✓</td><td class="orta">✓</td><td>200</td><td>401 hatalı giriş</td></tr>
+<tr><td>POST</td><td><code>/auth/token</code></td><td class="orta">✓</td><td class="orta">✓</td><td class="orta">✓</td><td>200</td><td>401 hatalı giriş, 429</td></tr>
 <tr><td>GET</td><td><code>/auth/ben</code></td><td class="orta">–</td><td class="orta">✓</td><td class="orta">✓</td><td>200</td><td>401</td></tr>
 <tr><td>GET</td><td><code>/kitaplar</code>, <code>/kategoriler</code></td><td class="orta">✓</td><td class="orta">✓</td><td class="orta">✓</td><td>200</td><td>422 sayfa/boyut</td></tr>
 <tr><td>GET</td><td><code>/kitaplar/{kitap_id}</code></td><td class="orta">✓</td><td class="orta">✓</td><td class="orta">✓</td><td>200</td><td>404</td></tr>
@@ -135,6 +139,7 @@ Hazırlayan: Mert Ali Barlas, 439253 (bireysel proje)</p>
 <tr><td>POST</td><td><code>/rezervasyonlar</code></td><td class="orta">–</td><td class="orta">✓</td><td class="orta">–</td><td>201</td><td>404, 409 müsait nüsha var / sırada</td></tr>
 <tr><td>GET</td><td><code>/rezervasyonlar/benim</code></td><td class="orta">–</td><td class="orta">✓</td><td class="orta">–</td><td>200</td><td></td></tr>
 <tr><td>DELETE</td><td><code>/rezervasyonlar/{rez_id}</code></td><td class="orta">–</td><td class="orta">sahibi</td><td class="orta">–</td><td>204</td><td>403, 404, 409 kapanmış</td></tr>
+<tr><td>WebSocket</td><td><code>/ws/bildirimler</code></td><td class="orta">–</td><td class="orta">✓</td><td class="orta">✓</td><td>bağlantı</td><td>1008 geçersiz token</td></tr>
 </tbody></table>
 
 <h2>5. Tasarım kararları</h2>
@@ -151,16 +156,22 @@ Hazırlayan: Mert Ali Barlas, 439253 (bireysel proje)</p>
 <h3>5.5 Tarihler ISO 8601 metnidir</h3>
 <p>Bu biçimde alfabetik sıra zaman sırasıyla aynı olduğundan gecikmiş ödünçler doğrudan <code>son_iade_tarihi &lt; şimdi</code> karşılaştırmasıyla bulunur. Tarihler sunucunun yerel saatiyle, saat dilimi bilgisi olmadan saklanır.</p>
 
+<h3>5.6 Bildirim, cevap döndükten sonra ve yalnız sahibine gönderilir</h3>
+<p>Bir rezervasyon <code>hazir</code> olduğunda servis bunu not eder; rota, commit'ten sonra FastAPI'nin arka plan göreviyle üyenin açık sekmelerine mesaj yollar. Böylece kütüphaneci bildirimin gitmesini beklemez ve geri alınan bir işlem için bildirim çıkmaz. Tarayıcı WebSocket'e <code>Authorization</code> başlığı ekleyemediği için token ilk mesaj olarak gönderilir; adrese yazılsaydı sunucu günlüklerine düşerdi. Bağlantı koparsa istemci üç saniye sonra yeniden dener.</p>
+<h3>5.7 Docker'da istemci ve API aynı adresten sunulur</h3>
+<p><code>docker compose up --build</code> iki kapsayıcı başlatır. nginx derlenmiş istemciyi sunar ve <code>/api</code> altındaki istekleri (WebSocket dahil) FastAPI'ye iletir; aynı adres kullanıldığı için CORS gerekmez. Sunucu dışarıya port açmaz ve root olmayan bir kullanıcıyla çalışır. SQLite dosyası <code>veri</code> hacminde durduğundan kapsayıcılar silinse de veriler kalır.</p>
+
 <h2>6. Ekran görüntüleri</h2>
 <div class="cift">
-<figure><img src="gorseller/1-katalog.png" alt="Katalog sayfası"><figcaption>Şekil 3. Katalog: kategori süzgeci ve arama (kütüphaneci)</figcaption></figure>
+<figure><img src="gorseller/1-katalog.png" alt="Katalog sayfası"><figcaption>Şekil 3. Katalog: kategori süzgeci ve arama (ziyaretçi)</figcaption></figure>
 <figure><img src="gorseller/2-detay.png" alt="Kitap ayrıntısı"><figcaption>Şekil 4. Kitap ayrıntısı: rafta nüsha yokken rezervasyon (üye)</figcaption></figure>
 <figure><img src="gorseller/3-hesabim.png" alt="Hesabım sayfası"><figcaption>Şekil 5. Hesabım: gecikmiş ödünç işaretli; sırada bekleyen olduğundan uzatma reddedildi (409)</figcaption></figure>
 <figure><img src="gorseller/4-panel.png" alt="Kütüphaneci paneli"><figcaption>Şekil 6. Kütüphaneci paneli: ödünçteki nüsha yeniden verilemedi (409)</figcaption></figure>
+<figure><img src="gorseller/5-bildirim.png" alt="Canlı bildirim"><figcaption>Şekil 7. Kitap iade edilince sıradaki üyenin açık sayfasına düşen canlı bildirim</figcaption></figure>
 </div>
 
 <h2>7. Test özeti</h2>
-<p>Arka uçta 54 pytest testi vardır ve hepsi geçmektedir. Veritabanı kullanan her test, bellekte duran boş bir veritabanıyla başlar; gerçek veritabanına dokunmaz. Ön yüzde <code>npx tsc --noEmit</code> ve <code>npm run build</code> hatasızdır.</p>
+<p>Arka uçta 60 pytest testi vardır ve hepsi geçmektedir. Veritabanı kullanan her test, bellekte duran boş bir veritabanıyla başlar; gerçek veritabanına dokunmaz. Ön yüzde <code>npx tsc --noEmit</code> ve <code>npm run build</code> hatasızdır.</p>
 <table>
 <thead><tr><th>Dosya</th><th>Test</th><th>Neyi sınar?</th></tr></thead>
 <tbody>
@@ -169,28 +180,47 @@ Hazırlayan: Mert Ali Barlas, 439253 (bireysel proje)</p>
 <tr><td><code>test_oduncler.py</code></td><td>14</td><td>14 gün, aynı nüsha (409), dördüncü ödünç (409), iade, gecikenler, süre uzatma, sahiplik (403)</td></tr>
 <tr><td><code>test_rezervasyonlar.py</code></td><td>8</td><td>Rezervasyon kuralları (409), başkasınınkini iptal (403), sıranın ilerlemesi</td></tr>
 <tr><td><code>test_modeller.py</code></td><td>3</td><td>Kısmi UNIQUE indeks ve yabancı anahtar, doğrudan veritabanı düzeyinde</td></tr>
+<tr><td><code>test_guvenlik.py</code></td><td>4</td><td>Beş hatalı girişten sonra 429, başarılı girişin sayılmaması, sürenin dolması, güvenlik başlıkları</td></tr>
+<tr><td><code>test_bildirimler.py</code></td><td>2</td><td>İadede sıradaki üyeye giden WebSocket mesajı, geçersiz token'ın reddi</td></tr>
 </tbody></table>
 <p><code>test_uygulama_denetimi_kacirsa_da_indeks_409_verir</code> testi, uygulama denetiminin atlandığı durumu taklit ederek isteği indeksin durdurduğunu ve cevabın 500 değil 409 olduğunu gösterir.</p>
 
-<h2>8. Bilinen eksikler</h2>
+<h2>8. Tehdit modeli</h2>
+<p>Korunan varlıklar kullanıcı hesapları, ödünç kayıtları ve <code>SECRET_KEY</code>'dir. Saldırganın API'ye tarayıcı olmadan da istek gönderebildiği varsayılır; bu yüzden arayüzde gizlenen hiçbir düğme güvenlik önlemi sayılmaz.</p>
+<table>
+<thead><tr><th>Tehdit</th><th>Önlem</th><th>Kalan risk</th></tr></thead>
+<tbody>
+<tr><td>Şifre tahmini</td><td>IP başına dakikada 5 hatalı giriş, sonrası 429; bcrypt; "kullanıcı adı ya da şifre hatalı" ortak mesajı</td><td>Çok sayıda IP kullanan saldırı; aynı ağdakilerin sınırı paylaşması; kayıtta adın alınmış olduğunun görülmesi</td></tr>
+<tr><td>Yetki aşımı</td><td>Rol ve sahiplik sunucuda denetlenir; kullanıcı numarası token'dan alınır</td><td>Yeni bir uç noktada denetimin unutulması</td></tr>
+<tr><td>Sahte token</td><td>HS256 imzası, 60 dakikalık süre, <code>.env</code>'de en az 32 karakterlik anahtar</td><td>Çalınan token süresi dolana kadar geçerlidir</td></tr>
+<tr><td>XSS ile token çalma</td><td>React metni kaçışlar; nginx'in CSP başlığı dış ve satır içi betikleri engeller</td><td>Token <code>localStorage</code>'da betikle okunabilir; geliştirme sunucusunda CSP yoktur</td></tr>
+<tr><td>SQL enjeksiyonu</td><td>Sorgular SQLAlchemy ile parametreli kurulur; aramada <code>autoescape</code></td><td>–</td></tr>
+<tr><td>Tıklama hırsızlığı</td><td><code>X-Frame-Options: DENY</code> ve <code>frame-ancestors 'none'</code></td><td>–</td></tr>
+<tr><td>Aşırı büyük sorgu</td><td>Arama en çok 100 karakter, sayfa boyutu en çok 50 kitap</td><td>Giriş dışındaki uç noktalarda hız sınırı yoktur</td></tr>
+<tr><td>Ağı dinleme</td><td>Yalnız yerel adreste çalışır</td><td>Gerçek yayında HTTPS şarttır</td></tr>
+</tbody></table>
+
+<h2>9. Bilinen eksikler</h2>
 <ul>
   <li>Sırası gelen üyeye ayrılan nüshanın süresi dolmaz; üye gelmezse rezervasyonu kendisi iptal etmelidir.</li>
   <li>Üç ödünç sınırı ve kitap başına tek açık rezervasyon yalnız uygulama kodunda denetlenir; tam eşzamanlı isteklere karşı veritabanı kısıtı yoktur.</li>
   <li>SQLite'ın <code>LIKE</code> araması büyük/küçük harfi yalnız İngilizce harflerde eşler (<code>ş/Ş</code>, <code>i/İ</code> eşleşmez).</li>
-  <li>Token <code>localStorage</code>'dadır ve 60 dakika sonra yenilenmez. Sayfaya kötü niyetli betik sızarsa token okunabilir; bu risk, kullanıcı metinleri JSX içinde düz metin olarak basılarak azaltılmıştır.</li>
+  <li>Token 60 dakika sonra yenilenmez; yeniden giriş gerekir.</li>
+  <li>Canlı bildirim yalnız o an açık sekmelere gider. Bağlantılar ve hız sınırı sayaçları bellekte tutulur; birden çok sunucu süreci çalıştırılırsa ortak bir depoya (ör. Redis) ihtiyaç olur.</li>
 </ul>
 
-<h2>9. Kaynaklar ve YZ kullanımı</h2>
+<h2>10. Kaynaklar ve YZ kullanımı</h2>
 <p>Projede yapay zekâ aracı olarak Claude (Claude Code) yoğun biçimde kullanılmıştır. Kod, testler, README ve bu raporun metni, ders dokümanındaki gereksinimler ve yol haritası esas alınarak Claude'a yazdırılmıştır. Proje seçimi, kapsam onayı ve commit'ler öğrenciye aittir.</p>
 <table>
 <thead><tr><th>Araç</th><th>Ne için?</th><th>Etkilenen dosyalar</th><th>Nasıl doğrulandı?</th></tr></thead>
 <tbody>
-<tr><td>Claude</td><td>Modeller, iş kuralları, kimlik doğrulama ve uç noktalar</td><td><code>sunucu/app/</code></td><td>54 pytest testi, çalışan sunucuya HTTP istekleri</td></tr>
+<tr><td>Claude</td><td>Modeller, iş kuralları, kimlik doğrulama ve uç noktalar</td><td><code>sunucu/app/</code></td><td>60 pytest testi, çalışan sunucuya HTTP istekleri</td></tr>
 <tr><td>Claude</td><td>Testler ve tohum verisi</td><td><code>sunucu/testler/</code>, <code>tohum.py</code></td><td>pytest, temiz kurulumda çalıştırma</td></tr>
 <tr><td>Claude</td><td>React sayfaları, bileşenler ve CSS</td><td><code>istemci/src/</code></td><td><code>tsc</code>, <code>npm run build</code>, Claude'un tarayıcıda üç rolle yürüttüğü denemeler</td></tr>
-<tr><td>Claude</td><td>README ve rapor metni, şemalar, ekran görüntüleri</td><td><code>README.md</code>, <code>rapor/</code></td><td>Kurulum adımları temiz bir kopyada denendi</td></tr>
+<tr><td>Claude</td><td>Docker ve nginx yapılandırması</td><td><code>compose.yaml</code>, <code>Dockerfile</code>'lar, <code>nginx.conf</code></td><td>Docker Desktop'ta derleme, tarayıcı denemesi, kapatıp açınca verinin kalması</td></tr>
+<tr><td>Claude</td><td>README ve rapor metni, şemalar, ekran görüntüleri</td><td><code>README.md</code>, <code>rapor/</code></td><td>Yerel kurulum adımları temiz bir kopyada denendi</td></tr>
 </tbody></table>
-<p>Zorunlu teknoloji yığını dışında yalnız iki yardımcı paket vardır: <code>python-multipart</code> FastAPI'nin form verisini okuması, <code>httpx</code> ise TestClient için gereklidir.</p>
+<p>Zorunlu yığın dışındaki yardımcılar: <code>python-multipart</code> (FastAPI'nin form verisini okuması), <code>httpx</code> (TestClient), <code>uvicorn[standard]</code> (sunucu ve WebSocket desteği), nginx (Docker'da ters vekil).</p>
 <ul>
   <li>T. Berber, <i>Web Programlama (IST4017) Dönem Projeleri</i>, KTÜ, 2026–2027 Güz.</li>
 </ul>
