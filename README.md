@@ -1,6 +1,6 @@
 # Kampüs Kütüphanesi Ödünç ve Rezervasyon Sistemi
 
-KTÜ Bilgisayar Bilimleri, Web Programlama (IST4017) dönem projesi, 2026–2027 Güz.
+KTÜ Bilgisayar Bilimleri, Web Programlama (BILB4005 / IST4017) dönem projesi, 2026–2027 Güz.
 Hazırlayan: Mert Ali Barlas (439253)
 
 Üyelerin katalogda arama yapıp nüsha durumlarını görebildiği ve ödünçteki kitapları
